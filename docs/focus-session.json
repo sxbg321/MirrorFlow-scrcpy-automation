@@ -1,0 +1,46 @@
+{
+  "size": [
+    360,
+    800
+  ],
+  "loops": 1,
+  "steps": [
+    {
+      "动作": "等待",
+      "时长ms": "500"
+    },
+    {
+      "动作": "滑动",
+      "X": "300",
+      "Y": "575",
+      "终点X": "300",
+      "终点Y": "205",
+      "时长ms": "380"
+    },
+    {
+      "动作": "等待",
+      "时长ms": "800"
+    },
+    {
+      "动作": "判断图片",
+      "图片": "iVBORw0KGgoAAAANSUhEUgAAAUkAAABICAIAAAD0w5DuAAAFiUlEQVR4nO3cPUtjWRzH8eOyryCF2dhsEZaFCWiI+AZcN2Fxm+mcRcKAxRSCGZDdgOAWKwyERTCCxRYDQwhoN81YmHV8A6IjwUwjKbaJkxQphmmmW+5Dbu5j7s2DJvfk+0Ew3jk5uYb55f8/58bMfP7yVQCQzjfjPgEAD4JsA3Ii24CcyDYgJ7INyOnbYe78/V+/j+5MANj99+ffYlAzfV0DI8xAWKLeR09OsIHx6iuDgeo2qQZCV8D96zbBBiZNkFT6ZJtgA5PJN5u9sk2wgUnWO6Ge2SbYwOTrkVP3bBNsICy80sr70gA5uWSbog2Ei2tm7dkm2EAYOZNLTw7IiWwDciLbgJzINjAF2WYjDQgvW36p24CcyDYgJ7INyIlsA3Ii24CcH8Yy7dluF4rtQnHcZwGM3rRnW0PCg1jPKs9SO7s47hPBw38+uWTahWIknxtqitjq5ct03HykVoqUrjo/LJ4UsvGLwtJZY4jHGMkkgzzurwn1eyK5Lq7Kj/vYGAB1e2QFPJXZaduC7chkevBTG+Ekg7l6V1O/124IdihQt11o8e6zhi/+sRxVb1S38q/1//2x1cufhTTKpRypDhGyPaIWPfadXrHNZe3+dKmkfE9lds715Iv4cr69LOpqU20+rmhVVvZPr5Vbc3vb+c1Z5cjW7cLhcrR7wzFJ73VB5Ti3duM43n0gj/EuB7un5HNfc39RK0WqyfazefVg8+jg1e590GcUQ6InH1GLfv+prt1IZNvbq6lg8z+JmoIthJhNn9t2qmbTRp4DSW64rgvs64XZ9HlhY91rvMckPnMKkX5WvMzMWQYlsp1gCyGim78FfWYwPLLtL1i8r9aOq6bkFNuFnb2YfuD67FUkX6qot+sXhUg+p9XbcikXyetfKxdN5Z8TGeNewjQ+sn9a9pjELKW/WFS3tGkPKnem9YI+lT7JfC4z5zreYxKr2Oo/2otOq7KiDttSV+Px5efW828eHeQi+cJRS3tmFp5afzs8HLLtL2hnfvPayJ4quvnSUcdczO1tK92BpTnvqhYH2Q+fPywUT5LKomD3RohkMm108sqLjr4bF4/G3Mf3Omj8cvoapPJe78/L/1bUziX6g/n3qJ2pTXjj7a36yoVHRLZ99LmjdrVmKmJqnH5RWl93iydK0tRFrJfWp4/9PPz12Ru9QqodstY7dOpw0PGuB206czbvHJmNR31fzvAYyLYnrVUe7L7lkhHv6I8eXWgqk9HqZ+VYbX2Nln4ojd19Uw+sLnFFU8+f/kDGl3Lh3WV8yv2gxbU+p6lKdyp5vfnIF97hjmy76zvVsdVLyxZa550eDqZOWFN9p3a86/PGnpM/xyS6VGZDrbGN3X0jmUI09X2+9E/GGc7tZZXbruOfuE5iY8w5r2/+dc7fpZJjLLgGZjf4W9OULTTH+0r0Baeyk37XEulZdeu4kFUuXymlL6otaw+FqLe0H3tzTGJfjSuL/E3Tz/XbD9f3jWItfZiwnmGr8tZj/Efx/NA5iRBPLSdy+uJiQdkjUM+kO/LiDVe5JgR1e0TBNq6B2baIu284bezum3falL03Y1kuaqWl90HqnWOSnirH3Q15fR/eGlev8b4H9c1/6zrCayTGYubzl6/T/HlpxvWtYd9JDowbf+PpgmBDPtO+3ibVkBV1G5AEn2EMTAWyDciJbANyItvAFGTbdn0MQIhwfRuYCmQbkBPZBuREtoHpyDbbaUAYOZPrUreJNxAurpmlJwfk5J5tSjcQFl5p9azbxBuYfD1y2qsnJ97AJOudUJ/1NvEGJpNvNv330og3MGmCpNLyWYi9TeEnJQKTJnit7eMaGAUcGK++MthH3fat5IQfGNIIMzVUtgFMLN6XBsiJbANyItuAnMg2ICeyDQgp/Q/uO3lHG4aknQAAAABJRU5ErkJggg==",
+      "阈值": "0.90",
+      "超时ms": "3000",
+      "未找到": "7"
+    },
+    {
+      "动作": "找图点击",
+      "图片": "iVBORw0KGgoAAAANSUhEUgAAAUkAAABICAIAAAD0w5DuAAAFiUlEQVR4nO3cPUtjWRzH8eOyryCF2dhsEZaFCWiI+AZcN2Fxm+mcRcKAxRSCGZDdgOAWKwyERTCCxRYDQwhoN81YmHV8A6IjwUwjKbaJkxQphmmmW+5Dbu5j7s2DJvfk+0Ew3jk5uYb55f8/58bMfP7yVQCQzjfjPgEAD4JsA3Ii24CcyDYgJ7INyOnbYe78/V+/j+5MANj99+ffYlAzfV0DI8xAWKLeR09OsIHx6iuDgeo2qQZCV8D96zbBBiZNkFT6ZJtgA5PJN5u9sk2wgUnWO6Ge2SbYwOTrkVP3bBNsICy80sr70gA5uWSbog2Ei2tm7dkm2EAYOZNLTw7IiWwDciLbgJzINjAF2WYjDQgvW36p24CcyDYgJ7INyIlsA3Ii24CcH8Yy7dluF4rtQnHcZwGM3rRnW0PCg1jPKs9SO7s47hPBw38+uWTahWIknxtqitjq5ct03HykVoqUrjo/LJ4UsvGLwtJZY4jHGMkkgzzurwn1eyK5Lq7Kj/vYGAB1e2QFPJXZaduC7chkevBTG+Ekg7l6V1O/124IdihQt11o8e6zhi/+sRxVb1S38q/1//2x1cufhTTKpRypDhGyPaIWPfadXrHNZe3+dKmkfE9lds715Iv4cr69LOpqU20+rmhVVvZPr5Vbc3vb+c1Z5cjW7cLhcrR7wzFJ73VB5Ti3duM43n0gj/EuB7un5HNfc39RK0WqyfazefVg8+jg1e590GcUQ6InH1GLfv+prt1IZNvbq6lg8z+JmoIthJhNn9t2qmbTRp4DSW64rgvs64XZ9HlhY91rvMckPnMKkX5WvMzMWQYlsp1gCyGim78FfWYwPLLtL1i8r9aOq6bkFNuFnb2YfuD67FUkX6qot+sXhUg+p9XbcikXyetfKxdN5Z8TGeNewjQ+sn9a9pjELKW/WFS3tGkPKnem9YI+lT7JfC4z5zreYxKr2Oo/2otOq7KiDttSV+Px5efW828eHeQi+cJRS3tmFp5afzs8HLLtL2hnfvPayJ4quvnSUcdczO1tK92BpTnvqhYH2Q+fPywUT5LKomD3RohkMm108sqLjr4bF4/G3Mf3Omj8cvoapPJe78/L/1bUziX6g/n3qJ2pTXjj7a36yoVHRLZ99LmjdrVmKmJqnH5RWl93iydK0tRFrJfWp4/9PPz12Ru9QqodstY7dOpw0PGuB206czbvHJmNR31fzvAYyLYnrVUe7L7lkhHv6I8eXWgqk9HqZ+VYbX2Nln4ojd19Uw+sLnFFU8+f/kDGl3Lh3WV8yv2gxbU+p6lKdyp5vfnIF97hjmy76zvVsdVLyxZa550eDqZOWFN9p3a86/PGnpM/xyS6VGZDrbGN3X0jmUI09X2+9E/GGc7tZZXbruOfuE5iY8w5r2/+dc7fpZJjLLgGZjf4W9OULTTH+0r0Baeyk37XEulZdeu4kFUuXymlL6otaw+FqLe0H3tzTGJfjSuL/E3Tz/XbD9f3jWItfZiwnmGr8tZj/Efx/NA5iRBPLSdy+uJiQdkjUM+kO/LiDVe5JgR1e0TBNq6B2baIu284bezum3falL03Y1kuaqWl90HqnWOSnirH3Q15fR/eGlev8b4H9c1/6zrCayTGYubzl6/T/HlpxvWtYd9JDowbf+PpgmBDPtO+3ibVkBV1G5AEn2EMTAWyDciJbANyItvAFGTbdn0MQIhwfRuYCmQbkBPZBuREtoHpyDbbaUAYOZPrUreJNxAurpmlJwfk5J5tSjcQFl5p9azbxBuYfD1y2qsnJ97AJOudUJ/1NvEGJpNvNv330og3MGmCpNLyWYi9TeEnJQKTJnit7eMaGAUcGK++MthH3fat5IQfGNIIMzVUtgFMLN6XBsiJbANyItuAnMg2ICeyDQgp/Q/uO3lHG4aknQAAAABJRU5ErkJggg==",
+      "阈值": "0.90",
+      "超时ms": "1500",
+      "未找到": "结束"
+    },
+    {
+      "动作": "等待",
+      "时长ms": "1000"
+    },
+    {
+      "动作": "结束"
+    }
+  ]
+}
