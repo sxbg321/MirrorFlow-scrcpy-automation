@@ -21,19 +21,22 @@ from tkinter import ttk
 import cv2
 import numpy as np
 from PIL import Image, ImageTk
+from bundled_tools import discover, has_tools, portable_path, selected_folder
 from workspace_ui import Workspace
 
 HOME = (
     Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 )
-TOOLS = next(
-    (
-        p
-        for p in (HOME, HOME / "scrcpy", HOME / "scrcpy-win64-v4.0")
-        if (p / "adb.exe").is_file() and (p / "scrcpy.exe").is_file()
-    ),
-    HOME,
-)
+try:
+    TOOLS = discover(HOME)
+except (OSError, ValueError) as error:
+    mb.showerror(
+        "MirrorFlow",
+        "请将程序放在可写目录中，关闭正在使用的投屏工具后重试。\n"
+        "Use a writable folder, close any running mirror tools and try again.\n\n"
+        + str(error),
+    )
+    raise SystemExit(1)
 
 
 ui = ctypes.windll.user32
@@ -253,11 +256,8 @@ class Projection:
                 for k, v in BASE.items():
                     if type(raw.get(k)) is type(v):
                         self.config_live[k] = raw[k]
-                if (
-                    path == CONFIG
-                    and (Path(raw.get("folder", "")) / "adb.exe").exists()
-                ):
-                    self.folder = Path(raw["folder"])
+                if path == CONFIG:
+                    self.folder = selected_folder(HOME, self.folder, raw)
             except Exception as e:
                 mb.showwarning(self.tr("配置读取失败"), self.tr(e))
         self.vars_cfg = {}
@@ -305,7 +305,12 @@ class Projection:
         tmp = CONFIG.with_suffix(".tmp")
         tmp.write_text(
             json.dumps(
-                dict(c, folder=str(self.folder), language=self.language),
+                dict(
+                    c,
+                    folder=portable_path(HOME, self.folder),
+                    custom_tools=self.folder != TOOLS,
+                    language=self.language,
+                ),
                 ensure_ascii=False,
                 indent=2,
             ),
@@ -753,6 +758,11 @@ class Projection:
                 proc = subprocess.Popen(
                     args,
                     cwd=self.folder,
+                    env=dict(
+                        os.environ,
+                        ADB=str(self.folder / "adb.exe"),
+                        SCRCPY_SERVER_PATH=str(self.folder / "scrcpy-server"),
+                    ),
                     stdout=out,
                     stderr=out,
                     creationflags=subprocess.CREATE_NO_WINDOW,
@@ -1365,6 +1375,8 @@ class Studio(Workspace, Projection, tk.Tk):
         if p:
             if self.sessions or self.busy:
                 return self.log("请先停止投屏与脚本")
+            if not has_tools(Path(p)):
+                raise ValueError(self.tr("选择含 adb.exe 和 scrcpy.exe 的目录"))
             self.folder = Path(p)
             self.tool_label.configure(text=str(self.folder))
             self.refresh()

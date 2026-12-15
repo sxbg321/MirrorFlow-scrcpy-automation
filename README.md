@@ -4,6 +4,8 @@
 
 **Mirror an Android phone on Windows and build automation scripts without writing code.** Select a button in a screenshot and MirrorFlow can find and tap it on the phone. MirrorFlow combines [scrcpy](https://github.com/Genymobile/scrcpy), ADB and OpenCV in a visual editor. You can control a single device or run the same sequence on several phones.
 
+**[Download the Windows x64 portable ZIP](https://github.com/sxbg321/MirrorFlow-scrcpy-automation/releases/latest)** · Choose the MirrorFlow ZIP under **Assets**, extract it to a writable folder and start `MirrorFlow.exe`. The executable includes scrcpy 5.1 and ADB. No Python installation, PATH changes or first-run download are needed.
+
 **Interface language** · Click **EN** in the upper right to switch from the default Chinese interface to English. Click **中文** to switch back. MirrorFlow remembers your choice. Both languages use the same script files. Click **Activity** to collapse or expand the log.
 
 ![MirrorFlow editor with the Start session button selected and a seven-step script](docs/en/editor.png)
@@ -20,10 +22,16 @@
 
 ## Setup
 
-Use 64-bit Windows 10 or 11 and Python 3.12 with Tkinter. The desktop controls use Win32 APIs. There is no macOS or Linux build.
+### Portable release
+
+Use 64-bit Windows 10 or 11. The first launch unpacks the bundled tools into `runtime/scrcpy-win64-v5.1` beside the executable. Keep that folder writable. To upgrade, replace the executable and keep your local scripts and `MirrorFlow.json`. GitHub's automatic source archives contain only the source files.
+
+### Run from source
+
+Use Python 3.12 with Tkinter. The desktop controls use Win32 APIs. There is no macOS or Linux build.
 
 1. Download and extract this repository or clone it with Git. Open PowerShell in the folder that contains `studio.py`.
-2. To mirror a phone, extract the [official scrcpy Windows package](https://github.com/Genymobile/scrcpy/releases) into a folder named `scrcpy` next to `studio.py`. Keep the DLLs and server files together. MirrorFlow was developed with scrcpy 4.0. You can skip this step for the offline tutorial.
+2. To mirror a phone, extract the [official scrcpy Windows package](https://github.com/Genymobile/scrcpy/releases) into a folder named `scrcpy` next to `studio.py`. Keep the DLLs and server files together. The portable build uses scrcpy 5.1. You can skip this step for the offline tutorial.
 3. Install the Python dependencies and launch the editor.
 
 ```powershell
@@ -122,13 +130,13 @@ Run these commands from the project folder after setup.
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
 .\.venv\Scripts\python.exe -m pip install pyinstaller
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --name MirrorFlow studio.py
+.\.venv\Scripts\python.exe build_portable.py
 ```
 
-The tests use synthetic images and simulated input. The executable in `dist\MirrorFlow.exe` still needs a separate copy of scrcpy and ADB for device control.
+The tests use synthetic images and simulated input. The build downloads the official Windows scrcpy archive, verifies its pinned SHA-256 and embeds it in `dist\MirrorFlow.exe`. To use a local archive, pass `--archive scrcpy-win64-v5.1.zip`.
 
 ## Privacy and license
 
 Settings may contain wireless debugging addresses, logs may contain device identifiers, and scripts embed image templates. Review them before sharing. The repository ignores local settings, logs, the default screenshot folder and user scripts by default.
 
-MirrorFlow is an independent project released under the [MIT License](LICENSE). This repository does not bundle scrcpy, ADB or third-party binaries. Dependencies retain their own licenses.
+MirrorFlow is an independent project released under the [MIT License](LICENSE). The source tree excludes third-party binaries. The portable release includes the [official scrcpy 5.1 Windows bundle](https://github.com/Genymobile/scrcpy/releases/tag/v5.1), including ADB. See the release's `licenses` folder for third-party notices.

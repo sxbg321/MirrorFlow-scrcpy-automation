@@ -4,6 +4,8 @@
 
 **在 Windows 电脑上控制安卓手机，框选屏幕上的按钮，就能让手机找到它并自动点击。** 镜流为 [scrcpy](https://github.com/Genymobile/scrcpy) 和 ADB 提供中英文图形界面。你可以只用它投屏，也可以把点击、滑动和条件判断排成脚本，无需写代码。
 
+**[下载 Windows x64 绿色版](https://github.com/sxbg321/MirrorFlow-scrcpy-automation/releases/latest)**　选择 Assets 下的 MirrorFlow 压缩包，解压到可写目录后运行 `MirrorFlow.exe`。已内置 scrcpy 5.1 和 ADB，无需安装 Python、配置环境变量或首次联网下载。
+
 **界面语言**　点击右上角的「中文」或「EN」即可切换。镜流会记住你的选择，已有脚本可以在两种语言下直接打开。点击底部「运行日志」可以折叠或展开日志。
 
 ![镜流脚本编辑器，左侧框选 Start session，右侧编排七步脚本](docs/editor.png)
@@ -27,7 +29,13 @@
 
 ## Windows 环境
 
-建议使用 64 位 Windows 10/11、Python 3.12（含 Tkinter）和 scrcpy 4.0。程序使用 Win32 窗口接口，暂不支持 macOS 和 Linux。
+### 绿色版
+
+适用于 64 位 Windows 10/11。首次启动会在程序旁创建 `runtime/scrcpy-win64-v5.1` 并解压工具。升级时替换 EXE 即可，保留自己的脚本和 `MirrorFlow.json`。GitHub 自动生成的 Source code 压缩包只含源码。
+
+### 从源码运行
+
+建议使用 Python 3.12（含 Tkinter）和 scrcpy 5.1。程序使用 Win32 窗口接口，暂不支持 macOS 和 Linux。
 
 下载并解压 [scrcpy 官方 Windows 发行包](https://github.com/Genymobile/scrcpy/releases)，保留其中的 DLL 和服务端文件。将整个目录放在项目下并命名为 `scrcpy`，或启动后在「侧栏与脚本」选择同时含有 `adb.exe` 和 `scrcpy.exe` 的目录，保存设置。
 
@@ -110,13 +118,13 @@ py -3.12 -m venv .venv
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
 .\.venv\Scripts\python.exe -m pip install pyinstaller
-.\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --name MirrorFlow studio.py
+.\.venv\Scripts\python.exe build_portable.py
 ```
 
-输出为 `dist\MirrorFlow.exe`。构建产物仍需单独配置 scrcpy 和 ADB。单元测试使用合成图片和模拟操作，不需要手机。
+构建时下载官方 scrcpy Windows 压缩包，验证 SHA-256 后内置到 `dist\MirrorFlow.exe`。也可传入 `--archive scrcpy-win64-v5.1.zip` 使用已下载的官方文件。单元测试使用合成图片和模拟操作，不需要手机。
 
 ## 隐私与许可
 
 仅在有权控制的设备上使用。配置文件可能包含无线调试地址，日志可能包含设备序列号，脚本会内嵌所选区域的图片。提交问题或分享脚本前请检查内容。仓库默认忽略本地配置、日志、截图目录和用户保存的 JSON 脚本。
 
-MirrorFlow 使用 [MIT 许可证](LICENSE)。本项目独立于 scrcpy，未打包 scrcpy、ADB、游戏素材或第三方二进制文件。各依赖沿用各自的许可证。
+MirrorFlow 使用 [MIT 许可证](LICENSE)。源码仓库不包含第三方二进制文件。绿色版内置 [scrcpy 5.1 官方 Windows 工具包](https://github.com/Genymobile/scrcpy/releases/tag/v5.1) 和其中的 ADB，第三方许可说明见压缩包内的 `licenses` 目录。
