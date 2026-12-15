@@ -1,35 +1,30 @@
-# MirrorFlow 镜流 | Android 投屏与可视化自动化脚本
+# MirrorFlow | Android screen mirroring and visual automation for Windows
 
-**简体中文** · [English](README.en.md)　|　[安装与启动](#windows-环境) · [离线体验](#离线体验) · [功能截图](#功能截图) · [常见问题](#常见问题)
+**English** · [简体中文](README.zh-CN.md)　|　[Setup](#setup) · [Offline tutorial](#offline-tutorial) · [Screenshots](#screenshots) · [Troubleshooting](#troubleshooting)
 
-**在 Windows 电脑上控制安卓手机，框选屏幕上的按钮，就能让手机找到它并自动点击。** 镜流为 [scrcpy](https://github.com/Genymobile/scrcpy) 和 ADB 提供中文图形界面。你可以只用它投屏，也可以把点击、滑动和条件判断排成脚本，无需写代码。
+**Mirror an Android phone on Windows and build automation scripts without writing code.** Select a button in a screenshot and MirrorFlow can find and tap it on the phone. MirrorFlow combines [scrcpy](https://github.com/Genymobile/scrcpy), ADB and OpenCV in a visual editor. You can control a single device or run the same sequence on several phones.
 
-![镜流脚本编辑器，左侧框选 Start session，右侧编排七步脚本](docs/editor.png)
+**Interface language** · Click **EN** in the upper right to switch from the default Chinese interface to English. Click **中文** to switch back. MirrorFlow remembers your choice. Both languages use the same script files. Click **Activity** to collapse or expand the log.
 
-*图中是镜流的实际编辑器。手机画面、设备名和侧栏演示使用虚构数据。*
+![MirrorFlow editor with the Start session button selected and a seven-step script](docs/en/editor.png)
 
-| 你想做什么 | 在镜流中怎么做 |
+*The screenshots use a fictional phone screen and demo device names. The canvas starts blank.*
+
+| Goal | Where to start |
 | --- | --- |
-| 安卓手机投屏到电脑 | 通过 USB 或 Wi-Fi 连接，选择内嵌投屏或带侧栏的独立窗口 |
-| 电脑控制手机 | 在投屏画面操作，或用侧栏返回主页、调节音量、截图、关闭手机实体屏幕 |
-| 自动点击、滑动或长按 | 在截图上取点或拖动，设置时长、等待和循环次数 |
-| 识图点击、按画面执行不同步骤 | 框选目标图片，设置匹配阈值、超时和未找到时的跳转 |
-| 同时控制多台设备 | 在设备列表中多选手机，批量投屏或运行同一个脚本 |
+| Mirror a phone over USB or Wi-Fi | Choose **Embed** to dock the phone in the editor or **Separate window** to keep it alongside other apps. |
+| Control the phone from Windows | Use the mirror or the sidebar for navigation, volume, screen power and screenshots. |
+| Automate taps, swipes and long presses | Pick coordinates on a screenshot and set a duration or repeat count. |
+| Act only when a button appears | Select a template, set a match threshold and choose what happens on timeout. |
+| Run a script on multiple phones | Open **Devices**, select the targets and choose **Run on selected**. |
 
-## 从一次截图开始
+## Setup
 
-1. **连接手机**。在已授权的设备上开启 USB 调试，连接电脑后点「刷新设备」。无线配对和批量投屏在「设备连接」中。
-2. **选择投屏方式**。「内嵌投屏」在左侧显示手机。「独立投屏」打开带跟随侧栏的窗口，最小化工作台后仍可使用。侧栏的太阳图标控制实体屏幕，相机图标保存截图。
-3. **编排操作**。点「设备截图」或「打开截图」，单击画面取点，选择「滑动」后拖动选取起止位置，或选择「找图点击」后框选按钮。点「追加步骤」写入列表，修改已有步骤后点「更新选中行」。
-4. **先验证，再运行**。「离线试跑」使用静态截图，跳过等待和重试，最多执行 100 步，不发送设备指令。确认设备和画面后再点「运行」。按 **F8** 停止，已经发出的操作无法撤回。
+Use 64-bit Windows 10 or 11 and Python 3.12 with Tkinter. The desktop controls use Win32 APIs. There is no macOS or Linux build.
 
-## Windows 环境
-
-建议使用 64 位 Windows 10/11、Python 3.12（含 Tkinter）和 scrcpy 4.0。程序使用 Win32 窗口接口，暂不支持 macOS 和 Linux。
-
-下载并解压 [scrcpy 官方 Windows 发行包](https://github.com/Genymobile/scrcpy/releases)，保留其中的 DLL 和服务端文件。将整个目录放在项目下并命名为 `scrcpy`，或启动后在「侧栏与脚本」选择同时含有 `adb.exe` 和 `scrcpy.exe` 的目录，保存设置。
-
-在项目目录中打开 PowerShell，执行以下命令。
+1. Download and extract this repository or clone it with Git. Open PowerShell in the folder that contains `studio.py`.
+2. To mirror a phone, extract the [official scrcpy Windows package](https://github.com/Genymobile/scrcpy/releases) into a folder named `scrcpy` next to `studio.py`. Keep the DLLs and server files together. MirrorFlow was developed with scrcpy 4.0. You can skip this step for the offline tutorial.
+3. Install the Python dependencies and launch the editor.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -37,73 +32,92 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe studio.py
 ```
 
-## 离线体验
+If you already have scrcpy, open **Sidebar & scripts** → **Change tools folder**. Select the folder containing both `scrcpy.exe` and `adb.exe`, then click **Save settings**.
 
-**不接手机也能复现上图。** 启动镜流后，按下面的顺序操作。
+## Offline tutorial
 
-1. 点「打开」，选择 [docs/focus-session.json](docs/focus-session.json)，再点「打开截图」，选择 [docs/demo.png](docs/demo.png)。
-2. 选中第 4 步「判断图片」，点「测试识图」。橙色框应落在 **Start session** 按钮上，日志中的匹配中心约为 `(180, 695)`。
-3. 点「离线试跑」。第 4 步找到按钮后会进入第 5 步，日志显示模拟点击。若换成一张没有这个按钮的同尺寸截图，第 4 步会跳到第 7 步结束。
+You can reproduce the first screenshot without connecting a phone.
 
-演示脚本包含滑动和点击，请用「离线试跑」体验。直接点「运行」会向所选手机发送真实操作。
+1. Click **Open** and select [docs/focus-session.json](docs/focus-session.json). Click **Open screenshot** and select [docs/demo.png](docs/demo.png).
+2. Select step 4, **Check for image**, and click **Test match**. An orange outline should surround **Start session**. The log should report a center near `(180, 695)`.
+3. Click **Dry run**. The match takes you to step 5, which logs a simulated tap. Try another 360 × 800 screenshot without the button. Step 4 should jump to step 7 and end the script.
 
-## 功能截图
+**Use Dry run for the demo.** It reads one static image, skips delays and retries, and stops after 100 steps. **Run** sends real gestures to the selected device.
 
-### 在截图上画出手势
+## Connect a phone
 
-选择「滑动」，从起点拖到终点。下图的箭头表示从 `(300, 575)` 向上滑到 `(300, 205)`，耗时 380 毫秒。
+Enable USB debugging on a device you are authorized to control, connect the cable and approve the computer on the phone. Click **Refresh** and select the device at the top. For wireless debugging, open **Devices** and use the pairing port and code to pair, then the connection port to connect.
 
-![滑动取点与起止坐标](docs/swipe.png)
+Click **Capture** to freeze a frame for editing. **Live view** returns to the mirror. Use **Append step** for a new action or **Update step** to keep edits to an existing one.
 
-### 用图片决定下一步
+Before a live run, verify the target and start with one loop. Press **F8** to stop. An action already sent to the phone cannot be undone.
 
-「判断图片」只判断目标是否出现，「找图点击」会点击匹配中心。下图第 4 步设置了 0.90 的阈值和 3000 毫秒的超时。实机运行时，如果按钮迟迟没有出现，脚本就会跳到结束步骤。
+## Screenshots
 
-![判断图片的阈值、超时、跳转行号和实测匹配分数](docs/matching.png)
+### Draw a swipe
 
-### 独立投屏和侧栏
+Select **Swipe** and drag from the start point to the end point. The arrow below shows an upward swipe from `(300, 575)` to `(300, 205)` over 380 ms.
+
+![Swipe direction, start and end coordinates, and gesture duration](docs/en/swipe.png)
+
+### Branch on an image match
+
+**Check for image** checks the screen without tapping. **Find and tap** taps the center of the match. In this example, step 4 waits up to three seconds for a score of at least 0.90 during a live run. If the button never appears, it jumps to step 7.
+
+![Template preview, match threshold, timeout, fallback step and match score](docs/en/matching.png)
+
+### Keep the controls beside the mirror
 
 <table>
 <tr>
-<td width="34%"><img src="docs/floating.png" alt="独立侧栏和演示画面" width="280"></td>
+<td width="34%"><img src="docs/en/floating.png" alt="Floating sidebar beside the demo screen" width="280"></td>
 <td valign="top">
 
-**独立投屏** 可以在工作台最小化后继续使用。悬停图标查看功能，点底部「…」可返回工作台或重新嵌入。
+In the embedded **Live view**, click a text field on the phone to type with your PC keyboard. Click a field in the script editor to type there again.
 
-**侧栏与脚本** 可以设置停靠方向、截图目录和工具目录。勾选「仅识别」后，脚本仍会读取画面，但不会发送触控或按键。侧栏的手动操作仍然有效。
+**Separate window** keeps the mirror available when the editor is minimized. The sidebar minimizes, restores and comes to the front with the mirror. Hover over an icon for its tooltip. The sun toggles the physical display, and the camera saves a screenshot. The bottom **…** menu brings back the editor or docks the mirror.
 
-<img src="docs/sidebar-settings.png" alt="侧栏停靠、截图保存与仅识别设置">
+**Sidebar & scripts** controls docking, screenshot storage and the tools folder. Enable **Observe only** to check live matches without sending scripted touches or key events. Manual controls remain active.
+
+<img src="docs/en/sidebar-settings.png" alt="Docking, screenshot storage and observe-only mode">
 </td>
 </tr>
 </table>
 
-### 画质与多设备控制
+### Tune the stream and choose devices
 
-| 投屏设置 | 设备连接 |
+| Mirroring | Devices |
 | --- | --- |
-| ![视频编码、帧率、码率、声音与窗口设置](docs/display.png) | ![无线调试配对和批量设备选择](docs/devices.png) |
-| 调整帧率、码率和声音，保存后重新启动投屏。 | 批量任务使用列表里选中的设备。单台运行和截图使用顶部设备选择框。 |
+| ![Video codec, frame rate, audio and window options](docs/en/display.png) | ![Wireless pairing and multi-device selection](docs/en/devices.png) |
+| Save the video, audio or window settings and restart the mirror to apply them. | The list controls batch operations. The device selector at the top controls single-device scripts and screenshots. |
 
-## 脚本动作
+## Script reference
 
-想单独学习跳转，可以打开 [example.json](example.json)，再加载 [演示截图](docs/demo.png)。「离线试跑」的日志应依次显示第 1、2、4 步。
+Scripts are JSON files. The [minimal example](example.json) uses only waits, a jump and an end step. Open it with the [demo image](docs/demo.png) and run it offline to see steps 1, 2 and 4 in the log.
 
-| 动作 | 行为 |
+| Label | Behavior |
 | --- | --- |
-| 点击、滑动、按键 | 按基准画面缩放坐标，滑动时长用毫秒表示 |
-| 找图点击 | 在截图中匹配模板，命中后点击中心 |
-| 判断图片 | 命中后执行下一步，超时后可跳到指定行、继续或结束 |
-| 等待、跳转、结束 | 控制执行顺序。跳转使用绝对行号，调整排序后请核对 |
+| Tap | Tap a point. Coordinates scale from the script's reference size to the device. |
+| Swipe | Drag between points. For a long press, set both points to the same coordinates and increase the duration. |
+| Key | Send an Android key event such as Back or Home. |
+| Wait | Pause for the given number of milliseconds. |
+| Check for image | Continue on a match. On timeout, continue, jump to another row or end. |
+| Find and tap | Match a template and tap its center. |
+| Jump | Go to an absolute row number. Recheck targets after reordering steps. |
+| End | Stop the script, including any remaining loops. |
 
-轮数为 0 表示无限循环。向前跳转也可能形成循环。离线试跑无法模拟操作后的页面变化。可先勾选「仅识别」观察实时匹配结果，再用单台设备运行一轮。批量任务共用暂停和停止控制。
+A loop count of zero repeats indefinitely. A backward jump can also loop forever. Pause and stop apply to the whole batch when running on multiple devices.
 
-## 常见问题
+## Troubleshooting
 
-- **启动后左侧空白**。这是初始状态。启动投屏，或手动打开截图。
-- **独立投屏有黑边**。选择侧栏的「… → 适配画面比例」。初始宽高为上限，程序会按画面比例缩放。
-- **无法匹配图片**。用当前设备重新截图，选择有明显细节的区域。先用「测试识图」查看分数，再调整阈值。横竖屏和界面布局变化会影响结果。
+- **Blank left pane.** This is intentional at startup. Open a local screenshot or start mirroring.
+- **Black bars around the separate window.** Choose **… → Fit aspect ratio**. The initial width and height are upper bounds.
+- **Image not found.** Capture a fresh frame in the same orientation. Select a distinctive region, test it on screens where it is present and absent, then adjust the threshold.
+- **Script edits are missing.** Click **Update step** before saving the script.
 
-## 测试与构建
+## Tests and Windows build
+
+Run these commands from the project folder after setup.
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest -v
@@ -111,10 +125,10 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m PyInstaller --onefile --windowed --name MirrorFlow studio.py
 ```
 
-输出为 `dist\MirrorFlow.exe`。构建产物仍需单独配置 scrcpy 和 ADB。单元测试使用合成图片和模拟操作，不需要手机。
+The tests use synthetic images and simulated input. The executable in `dist\MirrorFlow.exe` still needs a separate copy of scrcpy and ADB for device control.
 
-## 隐私与许可
+## Privacy and license
 
-仅在有权控制的设备上使用。配置文件可能包含无线调试地址，日志可能包含设备序列号，脚本会内嵌所选区域的图片。提交问题或分享脚本前请检查内容。仓库默认忽略本地配置、日志、截图目录和用户保存的 JSON 脚本。
+Settings may contain wireless debugging addresses, logs may contain device identifiers, and scripts embed image templates. Review them before sharing. The repository ignores local settings, logs, the default screenshot folder and user scripts by default.
 
-MirrorFlow 使用 [MIT 许可证](LICENSE)。本项目独立于 scrcpy，未打包 scrcpy、ADB、游戏素材或第三方二进制文件。各依赖沿用各自的许可证。
+MirrorFlow is an independent project released under the [MIT License](LICENSE). This repository does not bundle scrcpy, ADB or third-party binaries. Dependencies retain their own licenses.

@@ -21,6 +21,7 @@ from tkinter import ttk
 import cv2
 import numpy as np
 from PIL import Image, ImageTk
+from workspace_ui import Workspace
 
 HOME = (
     Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
@@ -40,6 +41,30 @@ ui.FindWindowW.restype = W.HWND
 ui.SetParent.restype = W.HWND
 ui.GetParent.restype = W.HWND
 ui.GetForegroundWindow.restype = W.HWND
+ui.GetWindow.restype = ui.GetAncestor.restype = W.HWND
+ui.GetFocus.restype = ui.SetFocus.restype = W.HWND
+set_window_long = getattr(ui, "SetWindowLongPtrW", ui.SetWindowLongW)
+set_window_long.argtypes = [W.HWND, ctypes.c_int, ctypes.c_ssize_t]
+set_window_long.restype = ctypes.c_ssize_t
+controls = ctypes.windll.comctl32
+HostProc = ctypes.WINFUNCTYPE(
+    ctypes.c_ssize_t,
+    W.HWND,
+    W.UINT,
+    W.WPARAM,
+    W.LPARAM,
+    ctypes.c_size_t,
+    ctypes.c_size_t,
+)
+controls.DefSubclassProc.argtypes = [W.HWND, W.UINT, W.WPARAM, W.LPARAM]
+controls.DefSubclassProc.restype = ctypes.c_ssize_t
+controls.SetWindowSubclass.argtypes = [
+    W.HWND,
+    HostProc,
+    ctypes.c_size_t,
+    ctypes.c_size_t,
+]
+controls.RemoveWindowSubclass.argtypes = [W.HWND, HostProc, ctypes.c_size_t]
 CONFIG = HOME / "MirrorFlow.json"
 BASE = dict(
     max_size=1920,
@@ -223,6 +248,8 @@ class Projection:
                 continue
             try:
                 raw = json.loads(path.read_text("utf-8-sig"))
+                if path == CONFIG and raw.get("language") in ("zh", "en"):
+                    self.language = raw["language"]
                 for k, v in BASE.items():
                     if type(raw.get(k)) is type(v):
                         self.config_live[k] = raw[k]
@@ -232,7 +259,7 @@ class Projection:
                 ):
                     self.folder = Path(raw["folder"])
             except Exception as e:
-                mb.showwarning("配置读取失败", str(e))
+                mb.showwarning(self.tr("配置读取失败"), self.tr(e))
         self.vars_cfg = {}
         for k, v in self.config_live.items():
             if type(v) is bool:
@@ -241,144 +268,6 @@ class Projection:
                 self.vars_cfg[k] = tk.StringVar(
                     value=shlex.join(v) if type(v) is list else v
                 )
-
-    def settings(self):
-        v = self.vars_cfg
-
-        def page(title):
-            w = ttk.Frame(self.book, padding=14)
-            self.book.add(w, text="   " + title + "   ")
-            return w
-
-        def row(w):
-            r = ttk.Frame(w)
-            r.pack(fill="x", pady=4)
-            return r
-
-        def action(r, text, fn):
-            ttk.Button(r, text=text, command=fn).pack(side="left", padx=3)
-
-        def fields(w, *pairs):
-            r = row(w)
-            for k, label in pairs:
-                ttk.Label(r, text=label, width=12).pack(side="left", padx=3)
-                opts = {
-                    "video_codec": ["h264", "h265", "av1"],
-                    "audio_codec": ["opus", "aac", "flac", "raw"],
-                    "dock_side": ["auto", "left", "right"],
-                    "shortcut_mod": ["lalt", "ralt", "lsuper", "rsuper"],
-                }.get(k)
-                item = (
-                    ttk.Combobox(r, textvariable=v[k], values=opts, width=13)
-                    if opts
-                    else ttk.Entry(r, textvariable=v[k], width=15)
-                )
-                item.pack(side="left", fill="x", expand=True, padx=5)
-
-        def checks(w, *pairs):
-            for i, (k, label) in enumerate(pairs):
-                if i % 2 == 0:
-                    r = row(w)
-                ttk.Checkbutton(r, text=label, variable=v[k], width=27).pack(
-                    side="left"
-                )
-
-        def heading(w, title):
-            ttk.Label(
-                w,
-                text=title,
-                foreground="#087c77",
-                font=("Microsoft YaHei UI", 11, "bold"),
-            ).pack(anchor="w", pady=6)
-
-        def footer(w):
-            r = row(w)
-            action(r, "保存设置", self.save_config)
-            ttk.Label(r, text="   画面与窗口参数在下次启动投屏时生效").pack(side="left")
-
-        w = page("投屏设置")
-        heading(w, "画面与声音")
-        fields(w, ("max_size", "最大尺寸"), ("max_fps", "帧率上限"))
-        fields(w, ("video_codec", "视频编码"), ("video_bit_rate", "视频码率"))
-        fields(w, ("audio_codec", "音频编码"), ("shortcut_mod", "快捷修饰键"))
-        checks(
-            w,
-            ("audio", "转发设备音频"),
-            ("stay_awake", "充电时保持唤醒"),
-            ("turn_screen_off", "投屏时熄灭手机屏幕"),
-            ("show_touches", "显示触摸位置"),
-            ("power_off_on_close", "关闭投屏后熄屏"),
-            ("disable_screensaver", "阻止电脑屏保"),
-        )
-        heading(w, "启动与窗口")
-        fields(
-            w,
-            ("scrcpy_window_width", "最大初始宽度"),
-            ("scrcpy_window_height", "最大初始高度"),
-        )
-        checks(
-            w,
-            ("embedded", "默认嵌入工作台"),
-            ("close_scrcpy_on_exit", "退出时关闭投屏"),
-            ("fullscreen", "启动全屏（优先弹出）"),
-            ("window_borderless", "弹出窗口无边框"),
-            ("scrcpy_always_on_top", "弹出投屏置顶"),
-            ("always_on_top", "弹出侧栏置顶"),
-        )
-        footer(w)
-        w = page("侧栏与脚本")
-        heading(w, "投屏侧栏")
-        fields(w, ("dock_side", "停靠方向"), ("toolbar_width", "宽度 px"))
-        fields(w, ("toolbar_gap", "间距 px"), ("toolbar_margin", "边距 px"))
-        fields(w, ("track_interval_ms", "跟随间隔 ms"))
-        ttk.Label(w, text="auto 自动靠边     left 左侧     right 右侧").pack(
-            anchor="w", pady=5
-        )
-        heading(w, "截图与运行")
-        fields(w, ("screenshot_dir", "截图目录"))
-        checks(w, ("bot_observe_only", "仅识别，不发送脚本操作"))
-        heading(w, "高级参数")
-        fields(w, ("extra_scrcpy_args", "附加参数"))
-        self.tool_label = ttk.Label(w, text=str(self.folder))
-        self.tool_label.pack(anchor="w", pady=5)
-        action(row(w), "更换工具目录", self.tools)
-        footer(w)
-        w = page("设备连接")
-        heading(w, "USB 与无线调试")
-        fields(w, ("wifi_address", "地址 IP:端口"), ("tcpip_port", "默认端口"))
-        r = row(w)
-        for title, key in [
-            ("读取 IP", "ip"),
-            ("开启端口", "tcpip"),
-            ("连接", "connect"),
-            ("断开", "disconnect"),
-            ("重启 ADB", "restart"),
-        ]:
-            action(r, title, lambda k=key: self.network(k))
-        fields(w, ("pair_address", "配对 IP:端口"))
-        r = row(w)
-        ttk.Label(r, text="配对码  ").pack(side="left")
-        self.pin = ttk.Entry(r, show="*")
-        self.pin.pack(side="left")
-        action(r, "无线配对", lambda: self.network("pair"))
-        action(r, "保存设置", self.save_config)
-        heading(w, "多设备投屏   ·   可多选")
-        self.devices = tk.Listbox(
-            w, selectmode="multiple", height=5, exportselection=False, relief="flat"
-        )
-        self.devices.pack(fill="x")
-        r = row(w)
-        action(r, "刷新设备", self.refresh)
-        action(r, "全选", lambda: self.devices.selection_set(0, "end"))
-        action(r, "批量投屏", lambda: self.batch(True))
-        action(r, "批量关闭", lambda: self.batch(False))
-        r = row(w)
-        action(r, "批量运行当前脚本", self.run_group)
-        action(r, "暂停 / 继续", self.toggle_pause)
-        action(r, "全部停止", self.stop.set)
-        ttk.Label(w, text="顶部设备选择决定当前画面、脚本和截图的目标。").pack(
-            anchor="w", pady=8
-        )
 
     def values(self):
         c = {}
@@ -415,7 +304,11 @@ class Projection:
         c = self.values()
         tmp = CONFIG.with_suffix(".tmp")
         tmp.write_text(
-            json.dumps(dict(c, folder=str(self.folder)), ensure_ascii=False, indent=2),
+            json.dumps(
+                dict(c, folder=str(self.folder), language=self.language),
+                ensure_ascii=False,
+                indent=2,
+            ),
             encoding="utf8",
         )
         tmp.replace(CONFIG)
@@ -440,7 +333,9 @@ class Projection:
         if k == "restart":
             if self.sessions or self.busy:
                 raise ValueError("请先停止投屏和脚本")
-            if not mb.askyesno("重启 ADB", "将断开本机全部 ADB 会话，继续？"):
+            if not mb.askyesno(
+                self.tr("重启 ADB"), self.tr("将断开本机全部 ADB 会话，继续？")
+            ):
                 return
             return self.background(
                 lambda: (adb(f, "kill-server"), adb(f, "start-server")),
@@ -511,7 +406,9 @@ class Projection:
             before=self.left,
             side="left" if c["dock_side"] == "left" else "right",
             fill="y",
-            padx=(c["toolbar_gap"], 0),
+            padx=(0, c["toolbar_gap"])
+            if c["dock_side"] == "left"
+            else (c["toolbar_gap"], 0),
         )
         self.rail.configure(width=c["toolbar_width"])
         self.rail.pack_propagate(False)
@@ -549,36 +446,10 @@ class Projection:
             ("工作台", self.front),
             ("关闭", self.end_mirror),
         ]
-        if serial:
-            self.icon_rail(parent, serial, dict(actions), call)
-            return
-        for i, (label, fn) in enumerate(actions):
-            b = tk.Button(
-                parent,
-                text=label,
-                command=lambda f=fn: call(f),
-                bg=["#087c77", "#304962", "#a63949"][i] if i < 3 else "#203951",
-                fg="white",
-                activebackground="#36737b",
-                activeforeground="white",
-                font=("Microsoft YaHei UI", 9),
-                cursor="hand2",
-                relief="flat",
-                bd=0,
-            )
-            if i == 1:
-                b.configure(textvariable=self.pause_text)
-            b.place(
-                x=1,
-                relwidth=1,
-                width=-2,
-                rely=i / len(actions),
-                relheight=1 / len(actions),
-                height=-1,
-            )
+        self.icon_rail(parent, serial, dict(actions), call)
 
     def icon_rail(self, s, d, actions, call):
-        s.configure(bg="#131518", highlightthickness=1, highlightbackground="#070809")
+        s.configure(bg="#1c2940", highlightthickness=1, highlightbackground="#1c2940")
         icons = [
             ("运行", 0xE768),
             ("暂停", 0xE769),
@@ -597,6 +468,8 @@ class Projection:
             ("截图", 0xE722),
             ("更多", 0xE712),
         ]
+        if not d:
+            icons.insert(-1, ("弹出", 0xE8A7))
         tips = {
             "运行": "运行当前脚本",
             "暂停": "暂停 / 继续脚本",
@@ -608,18 +481,35 @@ class Projection:
             "更多": "更多操作",
         }
         menu = tk.Menu(
-            s, tearoff=False, bg="#24272c", fg="white", activebackground="#375571"
+            s, tearoff=False, bg="#1c2940", fg="white", activebackground="#375571"
         )
         for label, desc in [
             ("工作台", "打开脚本工作台"),
-            ("嵌入", "嵌入工作台"),
+            ("嵌入" if d else "弹出", "嵌入工作台" if d else "弹出 / 嵌入"),
             ("关闭", "关闭此投屏"),
         ]:
-            menu.add_command(label=desc, command=lambda k=label: invoke(k, None))
+            menu.add_command(
+                label=self.tr(desc), command=lambda k=label: invoke(k, None)
+            )
         menu.insert_command(2, label="打开截图目录", command=self.directory)
         menu.insert_command(
             2, label="适配画面比例", command=lambda: call(lambda: self.shortcut("W"))
         )
+
+        def translate_menu():
+            clear()
+            for i, key in enumerate(
+                (
+                    "打开脚本工作台",
+                    "嵌入工作台" if d else "弹出 / 嵌入",
+                    "适配画面比例",
+                    "打开截图目录",
+                    "关闭此投屏",
+                )
+            ):
+                menu.entryconfigure(i, label=self.tr(key))
+
+        s.translate_menu = translate_menu
         s.tip = None
         s.timer = None
 
@@ -653,7 +543,7 @@ class Projection:
 
         def enter(b, label):
             clear()
-            b.configure(bg="#39434f")
+            b.configure(bg="#354966")
 
             def show():
                 s.timer = None
@@ -665,7 +555,7 @@ class Projection:
                 w.attributes("-topmost", True)
                 tk.Label(
                     w,
-                    text=tips.get(label, label),
+                    text=self.tr(tips.get(label, label)),
                     bg="#111419",
                     fg="#f1f5fa",
                     padx=9,
@@ -673,14 +563,16 @@ class Projection:
                 ).pack()
                 w.update_idletasks()
                 x = b.winfo_rootx() - w.winfo_reqwidth() - 8
-                if x < 0:
+                if x < 0 or (not d and self.config_live["dock_side"] == "left"):
                     x = b.winfo_rootx() + b.winfo_width() + 8
                 w.geometry(f"+{x}+{b.winfo_rooty()}")
                 w.deiconify()
 
             s.timer = s.after(390, show)
 
-        s.bind("<Unmap>", clear)
+        # Windows may hide an owned popup synchronously during a native call.
+        # Run tooltip cleanup from our Tk event loop instead of WM_SHOWWINDOW.
+        s.clear_tip = clear
         s.bind("<Button-3>", lambda e: popup(e.x_root, e.y_root))
         s.buttons = {}
         for label, code in icons:
@@ -688,9 +580,9 @@ class Projection:
                 s,
                 text=chr(code),
                 font=("Segoe MDL2 Assets", -19),
-                bg="#24272c",
-                fg="#edf2f8",
-                activebackground="#34616e",
+                bg="#1c2940",
+                fg={"运行": "#61e1be", "停止": "#ffa5af"}.get(label, "#e5edfa"),
+                activebackground="#385bea",
                 activeforeground="white",
                 bd=0,
                 relief="flat",
@@ -702,9 +594,9 @@ class Projection:
             )
             b.configure(command=lambda k=label, w=b: invoke(k, w))
             b.bind("<Enter>", lambda e, k=label, w=b: enter(w, k))
-            b.bind("<Leave>", lambda e, w=b: (clear(), w.configure(bg="#24272c")))
+            b.bind("<Leave>", lambda e, w=b: (clear(), w.configure(bg="#1c2940")))
             s.buttons[label] = b
-        lines = [tk.Frame(s, bg="#393d44") for _ in range(2)]
+        lines = [tk.Frame(s, bg="#3a4b64") for _ in range(2)]
 
         def arrange(e):
             if e.widget != s:
@@ -735,6 +627,7 @@ class Projection:
                 )
 
         s.bind("<Configure>", arrange)
+        translate_menu()
 
     def front(self):
         self.deiconify()
@@ -784,8 +677,10 @@ class Projection:
         observe = self.vars_cfg["bot_observe_only"].get()
         mode = "仅识别" if observe else "执行触控与按键"
         if not mb.askokcancel(
-            "批量运行",
-            f"{mode}，共 {len(rows)} 步，轮数 {loops or '无限'}。F8 全部停止。\n"
+            self.tr("批量运行"),
+            self.tr("{mode}，共 {steps} 步，轮数 {loops}。F8 全部停止。\n").format(
+                mode=self.tr(mode), steps=len(rows), loops=loops or self.tr("无限")
+            )
             + "\n".join(ids),
         ):
             return
@@ -795,7 +690,7 @@ class Projection:
 
         def one(d):
             def log(s):
-                self.events.put(lambda: self.log(d + "  " + str(s)))
+                self.events.put(lambda: self.log(s, device=d))
 
             def capture():
                 return Image.open(
@@ -839,7 +734,7 @@ class Projection:
             elif a["hwnd"]:
                 h = W.HWND(a["hwnd"])
                 if ui.IsIconic(h):
-                    ui.ShowWindow(h, 9)
+                    ui.ShowWindowAsync(h, 9)
                 ui.SetForegroundWindow(h)
             return
         c = self.values()
@@ -910,15 +805,59 @@ class Projection:
         else:
             self.still_view()
 
+    def install_host_focus(self):
+        # SDL is a native child in another process. Its clicks bypass Tk bindings.
+        self._input_target = None
+        focus_message = 0x8000 + 51  # WM_APP + 51, private to the host frame
+
+        @HostProc
+        def host_proc(hwnd, msg, wp, lp, subclass_id, data):
+            host = W.HWND(hwnd)
+            if msg == 0x210 and (wp & 0xFFFF) in (0x201, 0x204, 0x207):
+                # WM_PARENTNOTIFY: finish mouse activation before assigning focus.
+                if self._input_target:
+                    ui.PostMessageW(
+                        host, focus_message, W.WPARAM(self._input_target), 0
+                    )
+            elif msg == focus_message:
+                self.focus_video(host, wp)
+                return 0
+            elif msg == 0x82:  # WM_NCDESTROY
+                controls.RemoveWindowSubclass(host, self._host_proc, subclass_id)
+            return controls.DefSubclassProc(host, msg, wp, lp)
+
+        self._host_proc = host_proc
+        if not controls.SetWindowSubclass(
+            W.HWND(self.host.winfo_id()), host_proc, 1, 0
+        ):
+            raise ctypes.WinError()
+        self.bind("<ButtonPress-1>", self.focus_editor, add="+")
+
+    def focus_video(self, host, target):
+        video = W.HWND(target)
+        if (
+            target == self._input_target
+            and ui.GetParent(video) == host.value
+            and ui.IsWindowVisible(video)
+            and ui.GetForegroundWindow() in (target, ui.GetAncestor(host, 2))
+        ):
+            ui.SetFocus(video)
+
+    def focus_editor(self, event=None):
+        if self._input_target and ui.GetFocus() == self._input_target:
+            ui.SetFocus(W.HWND(self.winfo_id()))
+            if event and isinstance(
+                event.widget, (tk.Entry, ttk.Entry, tk.Text, tk.Spinbox)
+            ):
+                event.widget.focus_set()
+
     def still_view(self):
+        self.focus_editor()
+        self._input_target = None
         self.active_view = False
         self.host.place_forget()
         self.cv.place(relwidth=1, relheight=1)
-        self.caption.configure(
-            text="截图工作区"
-            if self.im is None
-            else f"截图取点   ·   {self.im.width} × {self.im.height}"
-        )
+        self.update_caption()
         self.draw()
 
     def live_view(self):
@@ -932,8 +871,10 @@ class Projection:
         self.active_view = True
         self.cv.place_forget()
         self.host.place(relwidth=1, relheight=1)
-        self.caption.configure(text="实时投屏   ·   " + self.device.get())
+        self.update_caption()
         self.resize_live(a)
+        self._input_target = a["hwnd"]
+        self.after_idle(self.focus_video, W.HWND(self.host.winfo_id()), a["hwnd"])
 
     def resize_live(self, a):
         w, h = self.viewer.winfo_width(), self.viewer.winfo_height()
@@ -974,19 +915,24 @@ class Projection:
                 a["floating_client"] = client_size(h)
             a["style"] = ui.GetWindowLongW(h, -16)
             parent = W.HWND(self.host.winfo_id())
+            if a["rail"]:
+                a["rail"].clear_tip()
+                bar = ui.GetParent(W.HWND(a["rail"].winfo_id()))
+                set_window_long(W.HWND(bar), -8, 0)
+                a["rail"].withdraw()
             ui.SetWindowLongW(h, -16, (a["style"] & ~0x80CF0000) | 0x40000000)
             ui.SetParent(h, parent)
             if ui.GetParent(h) != parent.value:
                 ui.SetWindowLongW(h, -16, a["style"])
                 return self.log("Windows 未允许嵌入，已保留弹出投屏")
-            if a["rail"]:
-                a["rail"].withdraw()
             a["inside"] = True
             ui.SetWindowPos(
                 h, 0, 0, 0, self.viewer.winfo_width(), self.viewer.winfo_height(), 0x70
             )
             self.live_view()
         else:
+            self.focus_editor()
+            self._input_target = None
             ui.SetParent(h, None)
             ui.SetWindowLongW(h, -16, a["style"])
             c = a["cfg"]
@@ -1016,6 +962,7 @@ class Projection:
             fit_window(a)
         if not ui.IsWindowVisible(h) or ui.IsIconic(h):
             if a["rail"]:
+                a["rail"].clear_tip()
                 a["rail"].withdraw()
             return
         if not a["rail"]:
@@ -1030,12 +977,12 @@ class Projection:
             a["icon_state"] = state
             active, paused = state
             s.buttons["运行"].configure(
-                fg="#70e4ca" if active and not paused else "#edf2f8"
+                fg="#70e4ca" if active and not paused else "#e5edfa"
             )
             s.buttons["暂停"].configure(
-                fg=("#ffcd77" if paused else "#edf2f8") if active else "#686d74"
+                fg=("#ffcd77" if paused else "#e5edfa") if active else "#8495af"
             )
-            s.buttons["停止"].configure(fg="#ff9088" if active else "#686d74")
+            s.buttons["停止"].configure(fg="#ff9088" if active else "#8495af")
         c = self.config_live
         rect = W.RECT()
         ui.GetWindowRect(h, ctypes.byref(rect))
@@ -1068,12 +1015,19 @@ class Projection:
             s.geometry(f"{width}x{height}+0+0")
             s.deiconify()
             s.update_idletasks()
-        bar = ui.GetParent(W.HWND(s.winfo_id()))
         top = c["always_on_top"] or a["cfg"]["scrcpy_always_on_top"]
         if s.attributes("-topmost") != int(top):
             s.attributes("-topmost", top)
-        flags = 0x10 if ui.GetForegroundWindow() == h.value or top else 0x14
-        ui.SetWindowPos(W.HWND(bar), -1 if top else 0, x, y, width, height, flags)
+        # Make the outer Tk popup owned by its own scrcpy window. Windows then
+        # raises the pair together, including when scrcpy was launched directly.
+        bar = ui.GetParent(W.HWND(s.winfo_id()))
+        popup = W.HWND(bar)
+        if ui.GetWindow(popup, 4) != h.value:  # GW_OWNER
+            set_window_long(popup, -8, h.value)  # GWLP_HWNDPARENT
+        flags = 0x10 | 0x200  # SWP_NOACTIVATE | SWP_NOOWNERZORDER
+        if ui.GetForegroundWindow() not in (h.value, bar) and not top:
+            flags |= 0x4  # SWP_NOZORDER
+        ui.SetWindowPos(popup, -1 if top else 0, x, y, width, height, flags)
 
     def track(self):
         try:
@@ -1128,15 +1082,7 @@ class Projection:
                 a and a["hwnd"] and not a["inside"]
             ):
                 self.layout_rail()
-            self.status.set(
-                "未投屏"
-                if not a
-                else "连接中"
-                if not a["hwnd"]
-                else "已嵌入"
-                if a["inside"]
-                else "已弹出"
-            )
+            self.refresh_status()
         finally:
             self.after(max(40, self.config_live["track_interval_ms"]), self.track)
 
@@ -1338,30 +1284,11 @@ def adb(folder, *args):
     return p.stdout
 
 
-class Studio(Projection, tk.Tk):
+class Studio(Workspace, Projection, tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("镜流   /   scrcpy 脚本工作台")
-        self.geometry(f"1220x{max(740, min(820, self.winfo_screenheight() - 90))}")
-        self.minsize(1080, 740)
-        self.configure(bg="#eef2f6")
-        self.option_add("*Font", ("Microsoft YaHei UI", 10))
-        style = ttk.Style(self)
-        style.theme_use("clam")
-        style.configure(
-            ".",
-            font=("Microsoft YaHei UI", 10),
-            background="#eef2f6",
-            foreground="#16293e",
-        )
-        style.configure(
-            "Treeview", rowheight=32, background="white", fieldbackground="white"
-        )
-        style.map(
-            "Treeview",
-            background=[("selected", "#146f73")],
-            foreground=[("selected", "white")],
-        )
+        self.settings_path = CONFIG
+        self.language = "zh"
         self.folder = TOOLS
         self.events = queue.Queue()
         self.busy = False
@@ -1378,186 +1305,13 @@ class Studio(Projection, tk.Tk):
         self.data = ""
         self.start = None
 
-        def bar(parent):
-            f = ttk.Frame(parent)
-            f.pack(fill="x", pady=4)
-            return f
-
-        def btn(f, label, fn, color="#ffffff"):
-            tk.Button(
-                f,
-                text=label,
-                command=fn,
-                relief="flat",
-                cursor="hand2",
-                padx=10,
-                pady=5,
-                bg=color,
-                fg="white" if color != "#ffffff" else "#203650",
-            ).pack(side="left", padx=3)
-
-        top = tk.Frame(self, bg="#172b42", pady=10, padx=12)
-        top.pack(fill="x")
-        tk.Label(
-            top,
-            text="镜流    ",
-            font=("Microsoft YaHei UI", 14, "bold"),
-            bg="#172b42",
-            fg="white",
-        ).pack(side="left")
-        self.device = ttk.Combobox(top, width=21, state="readonly")
-        self.device.pack(side="left", padx=4)
-        for name, fn in [
-            ("刷新设备", self.refresh),
-            ("内嵌投屏", lambda: self.mirror(embedded=True)),
-            ("独立投屏", lambda: self.mirror(embedded=False)),
-            ("停止投屏", self.end_mirror),
-            ("设备截图", self.capture),
-            ("截图目录", self.directory),
-        ]:
-            btn(
-                top,
-                name,
-                fn,
-                "#087c77" if name in ("内嵌投屏", "独立投屏") else "#304962",
-            )
-        self.device.bind("<<ComboboxSelected>>", self.switch)
-        self.status = tk.StringVar(value="未投屏")
-        tk.Label(top, textvariable=self.status, bg="#172b42", fg="#9ee7db").pack(
-            side="right", padx=8
-        )
-        main = ttk.Frame(self, padding=12)
-        main.pack(fill="both", expand=True)
-        self.zone = ttk.Frame(main, width=416)
-        self.zone.pack(side="left", fill="y", padx=(0, 12))
-        self.zone.pack_propagate(False)
-        self.rail = tk.Frame(self.zone, bg="#172b42")
-        self.rail.pack(side="right", fill="y")
-        left = ttk.Frame(self.zone)
-        left.pack(fill="both", expand=True)
-        self.left = left
-        line = bar(left)
-        btn(line, "实时投屏", self.live_view, "#087c77")
-        btn(line, "截图取点", self.still_view)
-        btn(line, "弹出 / 嵌入", self.detach)
-        self.caption = ttk.Label(left, text="截图工作区")
-        self.caption.pack(pady=4)
-        self.viewer = tk.Frame(left, bg="#101e30")
-        self.viewer.pack(fill="both", expand=True)
-        self.host = tk.Frame(self.viewer, bg="#101e30")
-        self.cv = tk.Canvas(
-            self.viewer, bg="#101e30", highlightthickness=0, cursor="crosshair"
-        )
-        self.cv.place(relwidth=1, relheight=1)
-        self.cv.bind("<Configure>", self.draw)
-        self.cv.bind("<Button-1>", self.press)
-        self.cv.bind("<B1-Motion>", self.drag)
-        self.cv.bind("<ButtonRelease-1>", self.release)
-        line = bar(left)
-        btn(line, "打开截图", self.local)
-        btn(line, "载入模板", self.template)
-        btn(line, "测试识图", self.test)
-        pane = ttk.Frame(main)
-        pane.pack(fill="both", expand=True)
-        self.book = ttk.Notebook(pane)
-        self.book.pack(fill="both", expand=True)
-        right = ttk.Frame(self.book, padding=7)
-        self.book.add(right, text="   脚本编辑   ")
-        self.settings()
-        line = bar(right)
-        for label, fn in [
-            ("新建", self.new),
-            ("打开", self.load),
-            ("保存", self.save),
-            ("另存为", lambda: self.save(True)),
-        ]:
-            btn(line, label, fn)
-        self.info = ttk.Label(line, text="未命名")
-        self.info.pack(side="right")
-        self.tree = ttk.Treeview(
-            right,
-            columns=("n", "op", "detail"),
-            show="headings",
-            height=3,
-            selectmode="browse",
-        )
-        for k, title, width in [
-            ("n", "步骤", 54),
-            ("op", "动作", 110),
-            ("detail", "参数", 380),
-        ]:
-            self.tree.heading(k, text=title)
-            self.tree.column(k, width=width, stretch=k == "detail", anchor="w")
-        self.tree.pack(fill="both", expand=True, pady=5)
-        self.tree.bind("<<TreeviewSelect>>", self.select)
-        line = bar(right)
-        for label, fn in [
-            ("↑ 上移", lambda: self.move(-1)),
-            ("↓ 下移", lambda: self.move(1)),
-            ("复制", lambda: self.edit("copy")),
-            ("删除", lambda: self.edit("del")),
-        ]:
-            btn(line, label, fn)
-        ttk.Label(line, text="跳转按行号执行，排序后请核对").pack(side="right")
-        line = bar(right)
-        self.op = ttk.Combobox(line, values=list(FIELDS), state="readonly", width=11)
-        self.op.current(0)
-        self.op.pack(side="left", padx=4)
-        self.op.bind("<<ComboboxSelected>>", self.form)
-        btn(line, "＋ 追加步骤", lambda: self.edit("add"), "#087c77")
-        btn(line, "更新选中行", lambda: self.edit("update"))
-        self.params = ttk.Frame(right, height=84)
-        self.params.pack(fill="x")
-        self.params.grid_propagate(False)
-        self.vars = {k: tk.StringVar(value=v) for k, v in DEFAULT.items()}
-        self.form()
-        line = bar(right)
-        ttk.Label(line, text="轮数（0 无限）").pack(side="left")
-        self.loops = ttk.Entry(line, width=5)
-        self.loops.insert(0, "1")
-        self.loops.pack(side="left")
-        self.loops.bind("<KeyRelease>", lambda e: setattr(self, "dirty", True))
-        btn(line, "离线试跑", lambda: self.run(True))
-        btn(line, "▶  运行", lambda: self.run(False), "#087c77")
-        self.pause_text = tk.StringVar(value="暂停")
-        tk.Button(
-            line,
-            textvariable=self.pause_text,
-            command=self.toggle_pause,
-            relief="flat",
-            bg="white",
-            padx=8,
-            pady=5,
-        ).pack(side="left", padx=3)
-        btn(line, "停止  F8", self.stop.set, "#bb4350")
-        self.console = tk.Text(
-            pane,
-            height=4,
-            bg="#172b42",
-            fg="#c4ede6",
-            relief="flat",
-            padx=10,
-            pady=6,
-            state="disabled",
-        )
-        self.console.pack(fill="x")
-        self.build_rail(self.rail)
-        self.layout_rail()
-        self.log("刷新设备后选择内嵌或独立投屏。独立侧栏悬停可查看功能，F8 停止脚本。")
+        self.build_workspace(FIELDS, DEFAULT, KEYS)
         self.after(120, self.track)
         self.protocol("WM_DELETE_WINDOW", self.close)
         self.after(60, self.poll)
 
-    def log(self, s):
-        self.console.configure(state="normal")
-        self.console.insert("end", time.strftime("%H:%M:%S  ") + str(s) + "\n")
-        if int(self.console.index("end").split(".")[0]) > 400:
-            self.console.delete("1.0", "101.0")
-        self.console.see("end")
-        self.console.configure(state="disabled")
-
     def report_callback_exception(self, kind, value, tb):
-        mb.showerror("操作未完成", str(value))
+        mb.showerror(self.tr("操作未完成"), self.tr(value))
 
     def poll(self):
         if self.busy and ctypes.windll.user32.GetAsyncKeyState(119) & 0x8000:
@@ -1592,22 +1346,22 @@ class Studio(Projection, tk.Tk):
         self.running = None
         self.group.clear()
         self.paused.clear()
-        self.pause_text.set("暂停")
+        self.update_pause()
 
     def toggle_pause(self):
         if not self.running:
             return self.log("当前没有运行中的自定义脚本")
         if self.paused.is_set():
             self.paused.clear()
-            self.pause_text.set("暂停")
+            self.update_pause()
             self.log("继续执行")
         else:
             self.paused.set()
-            self.pause_text.set("继续")
+            self.update_pause()
             self.log("已请求暂停，当前设备指令完成后生效")
 
     def tools(self):
-        p = fd.askdirectory(title="选择含 adb.exe 和 scrcpy.exe 的目录")
+        p = fd.askdirectory(title=self.tr("选择含 adb.exe 和 scrcpy.exe 的目录"))
         if p:
             if self.sessions or self.busy:
                 return self.log("请先停止投屏与脚本")
@@ -1660,7 +1414,7 @@ class Studio(Projection, tk.Tk):
         self.background(grab, done)
 
     def local(self):
-        p = fd.askopenfilename(filetypes=[("图片", "*.png *.jpg *.jpeg")])
+        p = fd.askopenfilename(filetypes=[(self.tr("图片"), "*.png *.jpg *.jpeg")])
         if p:
             self.show(Image.open(p).convert("RGB"), "本地截图")
 
@@ -1670,7 +1424,6 @@ class Studio(Projection, tk.Tk):
         if abs(im.width * self.size[1] / (im.height * self.size[0]) - 1) > 0.06:
             raise ValueError("比例不一致，请先新建脚本")
         self.im = im.resize(self.size)
-        self.caption.configure(text=f"{title}   ·   {self.size[0]} × {self.size[1]}")
         self.still_view()
         self.book.select(0)
         self.draw()
@@ -1703,7 +1456,7 @@ class Studio(Projection, tk.Tk):
         if self.start:
             self.cv.delete("pick")
             self.cv.create_rectangle(
-                *self.start, e.x, e.y, outline="#38efcf", width=2, tags="pick"
+                *self.start, e.x, e.y, outline="#11bfa1", width=2, tags="pick"
             )
 
     def release(self, e):
@@ -1735,7 +1488,7 @@ class Studio(Projection, tk.Tk):
                         (v, self.dy),
                     ]
                 ),
-                outline="#38efcf",
+                outline="#11bfa1",
                 tags="pick",
             )
         else:
@@ -1745,17 +1498,17 @@ class Studio(Projection, tk.Tk):
                 self.vars[k].set(t)
             a, b = self.dx + x * self.scale, self.dy + y * self.scale
             self.cv.create_oval(
-                a - 5, b - 5, a + 5, b + 5, outline="#38efcf", width=2, tags="pick"
+                a - 5, b - 5, a + 5, b + 5, outline="#11bfa1", width=2, tags="pick"
             )
             if self.op.get() == "滑动":
                 self.cv.create_line(
-                    a, b, e.x, e.y, arrow="last", fill="#38efcf", width=2, tags="pick"
+                    a, b, e.x, e.y, arrow="last", fill="#11bfa1", width=2, tags="pick"
                 )
             self.form()
 
     def template(self):
         p = fd.askopenfilename(
-            initialdir=HOME, filetypes=[("图片", "*.png *.jpg *.jpeg")]
+            initialdir=HOME, filetypes=[(self.tr("图片"), "*.png *.jpg *.jpeg")]
         )
         if p:
             self.setpic(Image.open(p).convert("RGB"))
@@ -1783,33 +1536,6 @@ class Studio(Projection, tk.Tk):
             a - w, b - h, a + w, b + h, outline="#ffbc55", width=2, tags="pick"
         )
 
-    def form(self, *args):
-        for child in self.params.winfo_children():
-            child.destroy()
-        for i, k in enumerate(FIELDS[self.op.get()]):
-            row, col = divmod(i, 3)
-            ttk.Label(self.params, text=k).grid(row=row, column=col * 2, padx=5, pady=6)
-            if k == "图片":
-                widget = ttk.Label(self.params, text="请在左侧框选")
-                if self.data:
-                    im = decode(self.data)
-                    im.thumbnail((100, 32))
-                    self.thumb = ImageTk.PhotoImage(im)
-                    widget.configure(image=self.thumb)
-            elif k in ("键名", "未找到"):
-                widget = ttk.Combobox(
-                    self.params,
-                    textvariable=self.vars[k],
-                    width=10,
-                    values=KEYS
-                    if k == "键名"
-                    else ["下一步", "结束"] + list(range(1, len(self.rows) + 1)),
-                    state="readonly" if k == "键名" else "normal",
-                )
-            else:
-                widget = ttk.Entry(self.params, textvariable=self.vars[k], width=11)
-            widget.grid(row=row, column=col * 2 + 1, padx=4)
-
     def index(self):
         return int(self.tree.selection()[0]) if self.tree.selection() else None
 
@@ -1825,20 +1551,6 @@ class Studio(Projection, tk.Tk):
             else:
                 self.vars[k].set(r[k])
         self.form()
-
-    def render(self, i=None):
-        self.tree.delete(*self.tree.get_children())
-        for j, r in enumerate(self.rows):
-            detail = "   ".join(f"{k} {r[k]}" for k in FIELDS[r["动作"]] if k != "图片")
-            self.tree.insert("", "end", iid=str(j), values=(j + 1, r["动作"], detail))
-        if i is not None and self.rows:
-            key = str(min(i, len(self.rows) - 1))
-            self.tree.selection_set(key)
-            self.tree.see(key)
-        self.info.configure(
-            text=("* " if self.dirty else "")
-            + (self.path.name if self.path else "未命名")
-        )
 
     def move(self, d):
         i = self.index()
@@ -1874,7 +1586,9 @@ class Studio(Projection, tk.Tk):
         self.render(i)
 
     def confirm(self):
-        return not self.dirty or mb.askyesno("尚未保存", "放弃未保存的修改？")
+        return not self.dirty or mb.askyesno(
+            self.tr("尚未保存"), self.tr("放弃未保存的修改？")
+        )
 
     def new(self):
         if self.confirm():
@@ -1891,7 +1605,7 @@ class Studio(Projection, tk.Tk):
             self.path
             if self.path and not other
             else fd.asksaveasfilename(
-                defaultextension=".json", filetypes=[("镜流脚本", "*.json")]
+                defaultextension=".json", filetypes=[(self.tr("镜流脚本"), "*.json")]
             )
         )
         if p:
@@ -1913,7 +1627,9 @@ class Studio(Projection, tk.Tk):
     def load(self):
         if not self.confirm():
             return
-        p = fd.askopenfilename(initialdir=HOME, filetypes=[("镜流脚本", "*.json")])
+        p = fd.askopenfilename(
+            initialdir=HOME, filetypes=[(self.tr("镜流脚本"), "*.json")]
+        )
         if not p:
             return
         doc = json.loads(Path(p).read_text(encoding="utf-8-sig"))
@@ -1925,7 +1641,7 @@ class Studio(Projection, tk.Tk):
         if self.im is not None and self.im.size != size:
             self.im = None
             self.start = None
-            self.caption.configure(text="截图工作区")
+            self.update_caption()
             self.draw()
         self.render(0)
 
@@ -1951,8 +1667,12 @@ class Studio(Projection, tk.Tk):
                 return adb(folder, "-s", serial, "shell", "input", *cmd)
 
             if not mb.askokcancel(
-                "运行确认",
-                f"将在 {serial} 上执行 {len(rows)} 步，轮数 {loops or '无限'}。\n请核对当前界面和跳转，按 F8 停止。",
+                self.tr("运行确认"),
+                self.tr(
+                    "将在 {device} 上执行 {steps} 步，轮数 {loops}。\n请核对当前界面和跳转，按 F8 停止。"
+                ).format(
+                    device=serial, steps=len(rows), loops=loops or self.tr("无限")
+                ),
             ):
                 return
         self.log("离线试跑" if dry else "运行已提交的步骤，编辑仅对下次生效")
