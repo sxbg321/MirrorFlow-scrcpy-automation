@@ -1,8 +1,20 @@
-# MirrorFlow · 镜流
+# MirrorFlow 镜流 | Android 投屏与可视化自动化脚本
 
-Windows 上的 Android 投屏和可视化脚本编辑器。用 [scrcpy](https://github.com/Genymobile/scrcpy) 查看和控制手机，用截图选取坐标或框选图片，再把操作编排成可重复运行的 JSON 脚本。
+**在 Windows 电脑上控制安卓手机，框选屏幕上的按钮，就能让手机找到它并自动点击。** 镜流为 [scrcpy](https://github.com/Genymobile/scrcpy) 和 ADB 提供中文图形界面。你可以只用它投屏，也可以把点击、滑动和条件判断排成脚本，无需写代码。
 
-A Windows desktop companion for scrcpy with a Chinese visual workflow editor, image matching and multi-device controls.
+MirrorFlow is a Windows GUI for **scrcpy** and **ADB**. Mirror and control Android devices over USB or Wi-Fi, build no-code scripts with OpenCV image matching, and run them on multiple phones.
+
+| 你想做什么 | 在镜流中怎么做 |
+| --- | --- |
+| 安卓手机投屏到电脑 | 通过 USB 或 Wi-Fi 连接，选择内嵌投屏或带侧栏的独立窗口 |
+| 电脑控制手机 | 在投屏画面操作，或用侧栏返回主页、调节音量、截图、关闭手机实体屏幕 |
+| 自动点击、滑动或长按 | 在截图上取点或拖动，设置时长、等待和循环次数 |
+| 识图点击、按画面执行不同步骤 | 框选目标图片，设置匹配阈值、超时和未找到时的跳转 |
+| 同时控制多台设备 | 在设备列表中多选手机，批量投屏或运行同一个脚本 |
+
+**快速体验** · [安装与启动](#windows-环境) · [离线示例](#脚本示例) · [常见问题](#常见问题)
+
+例如，想在按钮出现时点击它，可以添加「找图点击」，框选按钮，将超时设为 3000 毫秒，未找到时选择「结束」。这样，页面加载较慢时脚本会等待，超时后也不会盲点固定坐标。
 
 ## 从一次截图开始
 
