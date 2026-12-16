@@ -108,6 +108,7 @@ Scripts are JSON files. The [minimal example](example.json) uses only waits, a j
 | Tap | Tap a point. Coordinates scale from the script's reference size to the device. |
 | Swipe | Drag between points. For a long press, set both points to the same coordinates and increase the duration. |
 | Key | Send an Android key event such as Back or Home. |
+| Wake screen / Put screen to sleep | Select either option under **Key** to wake the device or put it to sleep. Waking the screen leaves the lock screen in place. |
 | Wait | Pause for the given number of milliseconds. |
 | Check for image | Continue on a match. On timeout, continue, jump to another row or end. |
 | Find and tap | Match a template and tap its center. |
@@ -115,6 +116,8 @@ Scripts are JSON files. The [minimal example](example.json) uses only waits, a j
 | End | Stop the script, including any remaining loops. |
 
 A loop count of zero repeats indefinitely. A backward jump can also loop forever. Pause and stop apply to the whole batch when running on multiple devices.
+
+Select **Don't ask again** and click **OK** to skip future single-device run confirmations. To restore the prompt, enable **Confirm single-device runs** in **Sidebar & scripts** and save the settings.
 
 ## Troubleshooting
 

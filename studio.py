@@ -100,6 +100,7 @@ BASE = dict(
     screenshot_dir="screenshots",
     extra_scrcpy_args=[],
     bot_observe_only=False,
+    confirm_live_run=True,
     embedded=True,
 )
 
@@ -1135,6 +1136,8 @@ KEYS = [
     "DPAD_LEFT",
     "DPAD_RIGHT",
     "SPACE",
+    "WAKEUP",
+    "SLEEP",
 ]
 
 
@@ -1210,8 +1213,7 @@ def execute(rows, size, loops, capture, send, log, stop, dry=False, pause=None):
             raise ValueError("屏幕比例不符，请检查横竖屏或新建脚本")
         return im
 
-    im = grab()
-    actual = im.size
+    actual = None
     count = turn = 0
     while rows and (loops == 0 or turn < loops):
         turn += 1
@@ -1228,6 +1230,9 @@ def execute(rows, size, loops, capture, send, log, stop, dry=False, pause=None):
             log(f"第 {turn} 轮   ·   {i}  {op}")
 
             def point(x, y):
+                nonlocal actual
+                if actual is None:
+                    actual = grab().size
                 return [int(x) * actual[0] // w, int(y) * actual[1] // h]
 
             cmd = None
@@ -1257,6 +1262,8 @@ def execute(rows, size, loops, capture, send, log, stop, dry=False, pause=None):
                 end = time.monotonic() + int(r["超时ms"]) / 1000
                 while ready():
                     im = grab()
+                    if actual is None:
+                        actual = im.size
                     if im.size != actual:
                         raise ValueError("屏幕尺寸已变化")
                     score, x, y = match(im.resize(size), template)
@@ -1678,8 +1685,7 @@ class Studio(Workspace, Projection, tk.Tk):
             def send(*cmd):
                 return adb(folder, "-s", serial, "shell", "input", *cmd)
 
-            if not mb.askokcancel(
-                self.tr("运行确认"),
+            if not self.confirm_live_run(
                 self.tr(
                     "将在 {device} 上执行 {steps} 步，轮数 {loops}。\n请核对当前界面和跳转，按 F8 停止。"
                 ).format(

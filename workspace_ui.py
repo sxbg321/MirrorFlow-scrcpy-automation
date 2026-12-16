@@ -229,17 +229,79 @@ class Workspace:
             raise ValueError(code)
         self.language = code
         self.refresh_text()
+        self.save_preference("language", code, "写入语言设置失败")
+
+    def save_preference(self, key, value, warning):
         try:
             path = self.settings_path
             data = json.loads(path.read_text("utf-8-sig")) if path.exists() else {}
-            data["language"] = code
+            data[key] = value
             tmp = path.with_suffix(".tmp")
             tmp.write_text(
                 json.dumps(data, ensure_ascii=False, indent=2), encoding="utf8"
             )
             tmp.replace(path)
         except (OSError, ValueError, TypeError) as exc:
-            messagebox.showwarning(self.tr("写入语言设置失败"), str(exc))
+            messagebox.showwarning(self.tr(warning), str(exc), parent=self)
+            return False
+        return True
+
+    def confirm_live_run(self, message):
+        preference = self.vars_cfg["confirm_live_run"]
+        if not preference.get():
+            return True
+
+        dialog = tk.Toplevel(self)
+        dialog.withdraw()
+        dialog.title(self.tr("运行确认"))
+        dialog.transient(self)
+        dialog.resizable(False, False)
+        dialog.configure(bg=WHITE)
+        accepted = False
+        remember = tk.BooleanVar(dialog, value=False)
+
+        def accept():
+            nonlocal accepted
+            accepted = True
+            dialog.destroy()
+
+        body = box(dialog, padx=24, pady=20)
+        body.pack(fill="both", expand=True)
+        tk.Label(
+            body,
+            text=message,
+            bg=WHITE,
+            fg=INK,
+            font=FONT,
+            justify="left",
+            wraplength=360,
+        ).pack(anchor="w")
+        ttk.Checkbutton(body, text=self.tr("以后不再提醒"), variable=remember).pack(
+            anchor="w", pady=(14, 0)
+        )
+        divider(dialog)
+        footer = box(dialog, padx=20, pady=12)
+        footer.pack(fill="x")
+        ttk.Button(footer, text=self.tr("取消"), command=dialog.destroy).pack(
+            side="right"
+        )
+        run = ttk.Button(footer, text=self.tr("确定"), command=accept)
+        run.pack(side="right", padx=(0, 8))
+        run.bind("<Return>", lambda _: accept())
+        dialog.bind("<Escape>", lambda _: dialog.destroy())
+        dialog.update_idletasks()
+        x = self.winfo_rootx() + (self.winfo_width() - dialog.winfo_reqwidth()) // 2
+        y = self.winfo_rooty() + (self.winfo_height() - dialog.winfo_reqheight()) // 2
+        dialog.geometry(f"+{max(0, x)}+{max(0, y)}")
+        dialog.deiconify()
+        dialog.wait_visibility()
+        dialog.grab_set()
+        run.focus_set()
+        dialog.wait_window()
+        if accepted and remember.get():
+            if self.save_preference("confirm_live_run", False, "写入运行确认设置失败"):
+                preference.set(False)
+        return accepted
 
     def refresh_text(self):
         self.title(self.tr("镜流 · 安卓投屏与脚本工作台"))
@@ -797,12 +859,11 @@ class Workspace:
                     lambda e: self.vars["未找到"].set(e.widget.get()),
                 )
             elif k == "键名":
-                w = ttk.Combobox(
-                    cell,
-                    textvariable=self.vars[k],
-                    values=self.keys_list,
-                    state="readonly",
-                    width=5,
+                w = Choice(cell, self.keys_list, self.key_label, width=5)
+                w.set(self.vars[k].get())
+                w.bind(
+                    "<<ComboboxSelected>>",
+                    lambda e: self.vars["键名"].set(e.widget.get()),
                 )
             else:
                 w = ttk.Entry(cell, textvariable=self.vars[k], width=2)
@@ -820,7 +881,10 @@ class Workspace:
             return f"({r['X']}, {r['Y']})"
         if op == "跳转":
             return f"→  {self.tr('步骤')} {r['目标']}"
-        return r.get("键名", "—")
+        return self.key_label(r.get("键名", "—"))
+
+    def key_label(self, key):
+        return self.tr({"WAKEUP": "电源亮屏", "SLEEP": "电源息屏"}.get(key, key))
 
     def update_rows(self):
         if self.rows:
@@ -981,7 +1045,11 @@ class Workspace:
         fields(w, ("track_interval_ms", "跟随间隔 ms"))
         heading(w, "截图与运行")
         fields(w, ("screenshot_dir", "截图目录"))
-        checks(w, ("bot_observe_only", "仅识别，不发送脚本操作"))
+        checks(
+            w,
+            ("bot_observe_only", "仅识别，不发送脚本操作"),
+            ("confirm_live_run", "单设备运行前确认"),
+        )
         heading(w, "高级参数")
         fields(w, ("extra_scrcpy_args", "附加参数"))
         r = row(w)
