@@ -1,0 +1,119 @@
+name: Windows portable · scrcpy
+on:
+  schedule:
+    # 09:23 China Standard Time
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Build only, or check upstream and release updates
+        type: choice
+        required: true
+        default: build
+        options: [build, check]
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirrorflow-windows-release
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: '1'
+
+jobs:
+  plan:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      tag: ${{ steps.plan.outputs.tag }}
+      number: ${{ steps.plan.outputs.number }}
+      digest: ${{ steps.plan.outputs.digest }}
+      latest: ${{ steps.plan.outputs.latest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: python3 release.py plan
+      - name: Summarize decision
+        env:
+          DECISION: ${{ steps.plan.outputs.mode }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          NUMBER: ${{ steps.plan.outputs.number }}
+        run: echo "MirrorFlow $TAG · scrcpy $NUMBER · $DECISION" >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.mode != 'skip' && needs.plan.outputs.mode != 'sync'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      NUMBER: ${{ needs.plan.outputs.number }}
+      DIGEST: ${{ needs.plan.outputs.digest }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - run: python release.py pin $env:NUMBER $env:DIGEST
+      - run: |
+          python -m pip install --only-binary=:all: -r requirements.txt "pyinstaller>=6.11,<7"
+      - run: python -m unittest -v
+      - run: python build_portable.py
+      - run: python package_release.py $env:TAG
+      - name: Launch from the ZIP with a clean PATH
+        run: ./packaging-files/smoke.ps1
+      - name: Check extracted files and scrcpy options
+        run: python package_release.py verify
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: MirrorFlow-windows-x64
+          path: |
+            packages/*.zip
+            packages/*.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    needs: [plan, build]
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.mode == 'sync' ||
+       (needs.build.result == 'success' && needs.plan.outputs.mode != 'build'))
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+      - if: needs.plan.outputs.mode != 'sync'
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: MirrorFlow-windows-x64
+          path: packages
+      - name: Verify uploads and publish or stage major upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ needs.plan.outputs.mode }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          NUMBER: ${{ needs.plan.outputs.number }}
+          DIGEST: ${{ needs.plan.outputs.digest }}
+          LATEST: ${{ needs.plan.outputs.latest }}
+        run: python3 release.py publish "$MODE" "$TAG" "$NUMBER" "$DIGEST" "$LATEST"

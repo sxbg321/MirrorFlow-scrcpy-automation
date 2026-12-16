@@ -1,0 +1,16 @@
+MirrorFlow is an independent project. The project license applies to MirrorFlow.
+Third-party tools, runtime libraries and associated components retain their respective licenses.
+
+The EXE embeds the unmodified scrcpy-win64-v@SCRCPY@.zip from Genymobile.
+Release and sources  https://github.com/Genymobile/scrcpy/releases/tag/v@SCRCPY@
+Archive SHA-256  @SHA256@
+The Windows archive includes the scrcpy client and server, Android platform tools,
+SDL, libusb and FFmpeg. After extraction these remain separate files in runtime/.
+scrcpy build scripts  https://github.com/Genymobile/scrcpy/tree/v@SCRCPY@/app/deps
+Android Debug Bridge  https://android.googlesource.com/platform/packages/modules/adb/
+Platform tools  https://developer.android.com/tools/releases/platform-tools
+SDL  https://github.com/libsdl-org/SDL/releases
+libusb  https://github.com/libusb/libusb/releases
+FFmpeg  https://ffmpeg.org/download.html
+Python 3.12, Tcl/Tk, NumPy, Pillow and OpenCV are packaged with PyInstaller.
+See the accompanying licenses and notices for details.

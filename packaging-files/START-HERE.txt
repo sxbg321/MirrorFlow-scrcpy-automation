@@ -1,0 +1,19 @@
+﻿MirrorFlow @APP@   /   Windows x64
+
+Extract this ZIP to a writable folder and open MirrorFlow.exe.
+The first launch unpacks the official scrcpy @SCRCPY@ Windows tools into
+runtime/scrcpy-win64-v@SCRCPY@ beside the app. No installer, Python, PATH changes
+or internet connection are needed to start. Keep the runtime folder in place.
+
+Choose EN at the top right. Enable USB debugging on an authorized Android
+device, accept the computer on the phone and click Refresh. Choose Embed
+or Separate window. For an offline test, open a screenshot and use Dry run.
+Press F8 to stop a running script.
+
+将压缩包解压到可写目录，双击 MirrorFlow.exe。首次启动自动解压内置的
+scrcpy @SCRCPY@ 与 ADB，无需安装 Python 或配置环境变量。
+连接开启 USB 调试的手机并授权后，点击「刷新设备」，再选择「内嵌投屏」
+或「独立投屏」。离线体验可以先打开截图，点击「离线试跑」。按 F8 停止脚本。
+
+English  https://github.com/sxbg321/MirrorFlow-scrcpy-automation#readme
+简体中文  https://github.com/sxbg321/MirrorFlow-scrcpy-automation/blob/main/README.zh-CN.md
