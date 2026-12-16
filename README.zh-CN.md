@@ -126,6 +126,15 @@ py -3.12 -m venv .venv
 
 构建时下载官方 scrcpy Windows 压缩包，验证 SHA-256 后内置到 `dist\MirrorFlow.exe`。也可传入 `--archive scrcpy-win64-v5.1.zip` 使用已下载的官方文件。单元测试使用合成图片和模拟操作，不需要手机。
 
+### 自动构建与发布
+
+[Windows portable · scrcpy](https://github.com/sxbg321/MirrorFlow-scrcpy-automation/actions/workflows/windows.yml) 每天北京时间 09:23 检查 Genymobile 的最新正式版。工作流会核对官方 Windows x64 包的 SHA-256，运行测试，在干净的 PATH 下启动解压后的程序，并逐文件检查内置工具。云端无法验证真机投屏。
+
+- **Run workflow → build** 仅构建当前锁定版本，产物保留 14 天，不发布。
+- **Run workflow → check** 立即执行每日检查。scrcpy 在同一主版本内升级时，MirrorFlow 的补丁版本号自动加一，校验通过后发布 ZIP 和 SHA-256 文件。
+- scrcpy 跨主版本时只创建草稿。请用手机验证两种投屏模式、键盘输入和侧边栏，再将草稿发布为 Latest。下次检查会将新版本和中英文 README 同步到 main。
+- 主动发版时，先检查待处理草稿，再推送未使用的 MirrorFlow 标签，例如 `v1.2.3`。工作流会使用标签所指源码中锁定的工具版本构建并发布。
+
 ## 隐私与许可
 
 仅在有权控制的设备上使用。配置文件可能包含无线调试地址，日志可能包含设备序列号，脚本会内嵌所选区域的图片。提交问题或分享脚本前请检查内容。仓库默认忽略本地配置、日志、截图目录和用户保存的 JSON 脚本。

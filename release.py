@@ -110,8 +110,11 @@ def plan():
             mode, tag, number, digest = update_plan(latest, api(UPSTREAM + "/releases/latest"))
             if mode in ("publish", "draft"):
                 pending = api(repo + "/releases?per_page=100")
-                if any(r["draft"] and r["name"] == title(tag, number) for r in pending):
-                    print("A draft is waiting for review in Releases.")
+                # A read-only token may not see draft releases. A candidate
+                # branch also reserves its version until review is complete.
+                candidate = run("git", "branch", "-r", "--list", f"origin/automation/{tag}/scrcpy-*")
+                if candidate or any(r["draft"] and r["name"] == title(tag, number) for r in pending):
+                    print("::notice::Check the existing release candidate and draft before proceeding.")
                     mode = "skip"
                 elif run("git", "tag", "--list", tag) or any(r["tag_name"] == tag for r in pending):
                     raise ValueError(f"{tag} is already reserved")
@@ -122,6 +125,10 @@ def plan():
 
 
 def publish(mode, tag, number, digest, latest):
+    if mode not in ("tag", "publish", "draft", "sync"):
+        raise ValueError("This mode does not allow publishing")
+    app_version(tag)
+    version(number)
     repo = os.environ["GITHUB_REPOSITORY"]
     if api(repo + "/releases/latest")["tag_name"] != latest:
         raise RuntimeError("Release changed during build. Run the check again.")
@@ -154,7 +161,7 @@ def publish(mode, tag, number, digest, latest):
         if run("git", "ls-remote", "origin", f"refs/tags/{tag}"):
             raise RuntimeError("Tag already exists")
         # Keep candidate source reachable without changing main before approval.
-        branch = f"refs/heads/automation/scrcpy-{number}-{os.environ['GITHUB_RUN_ID']}"
+        branch = f"refs/heads/automation/{tag}/scrcpy-{number}-{os.environ['GITHUB_RUN_ID']}"
         run("git", "push", "origin", f"HEAD:{branch}")
         options = ["--target", target]
     notes = (
@@ -167,6 +174,8 @@ def publish(mode, tag, number, digest, latest):
               "--title", title(tag, number), "--notes", notes, *options))
     draft, = [r for r in api(repo + "/releases?per_page=100")
               if r["draft"] and r["name"] == title(tag, number)]
+    if draft["tag_name"] != tag or (mode != "tag" and draft["target_commitish"] != target):
+        raise ValueError("Unexpected draft tag or target. Inspect the draft.")
     expected = {path.name: "sha256:" + sha,
                 checksum.name: "sha256:" + hashlib.sha256(checksum.read_bytes()).hexdigest()}
     if {a["name"]: a["digest"] for a in draft["assets"]} != expected:
@@ -179,7 +188,7 @@ def publish(mode, tag, number, digest, latest):
         "-F", "draft=false", "-f", f"make_latest={str(make_latest).lower()}")
     if mode == "publish":
         run("git", "push", "origin", "HEAD:refs/heads/main")
-        run("git", "push", "origin", f":{branch}")
+        run("git", "push", f"--force-with-lease={branch}:{target}", "origin", f":{branch}")
 
 
 if __name__ == "__main__":

@@ -138,6 +138,15 @@ Run these commands from the project folder after setup.
 
 The tests use synthetic images and simulated input. The build downloads the official Windows scrcpy archive, verifies its pinned SHA-256 and embeds it in `dist\MirrorFlow.exe`. To use a local archive, pass `--archive scrcpy-win64-v5.1.zip`.
 
+### Automated releases
+
+[Windows portable · scrcpy](https://github.com/sxbg321/MirrorFlow-scrcpy-automation/actions/workflows/windows.yml) checks the stable Genymobile release daily at 01:23 UTC. It verifies the official Windows x64 archive against the asset SHA-256, runs tests, opens the packaged editor with a clean PATH, and checks the extracted tools. It cannot test mirroring on a real phone.
+
+- **Run workflow → build** builds the current pin and keeps a downloadable artifact for 14 days. It never publishes.
+- **Run workflow → check** runs the daily check immediately. A newer version in the same scrcpy major series increments the MirrorFlow patch number and publishes the ZIP and SHA-256 after verification.
+- A new scrcpy major version produces a draft. Test both window modes, keyboard input and the sidebar on a phone, then publish the draft as Latest. The next check updates the pin and both READMEs on main.
+- Push a new MirrorFlow tag such as `v1.2.3` to release that tagged source with its pinned tools. Use an unused version. Check for pending drafts first.
+
 ## Privacy and license
 
 Settings may contain wireless debugging addresses, logs may contain device identifiers, and scripts embed image templates. Review them before sharing. The repository ignores local settings, logs, the default screenshot folder and user scripts by default.
