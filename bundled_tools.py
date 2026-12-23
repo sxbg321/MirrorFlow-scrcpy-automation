@@ -8,11 +8,11 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-VERSION = "5.1"
+VERSION = "5.2"
 FOLDER = f"scrcpy-win64-v{VERSION}"
 ARCHIVE = FOLDER + ".zip"
 URL = f"https://github.com/Genymobile/scrcpy/releases/download/v{VERSION}/{ARCHIVE}"
-SHA256 = "c605b06a5875f54dcceecc499dcee0eca0e3102ecfacf738660c12dbcbdc78d4"
+SHA256 = "f5f70ed1f7fa09577f1b6d79743623bfd52f325c5e4d3c37eec6771d8234e0fa"
 
 
 def verify_archive(path):
